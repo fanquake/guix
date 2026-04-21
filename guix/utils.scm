@@ -696,6 +696,10 @@ returned by `config.guess'."
            (lambda (m)
              ;; Nix omits `-gnu' for GNU/Linux.
              (string-append (match:substring m 1) "-linux")))
+          ((string-match "^([^-]+)-([^-]+-)?mingw.*" triplet)
+           =>
+           (lambda (m)
+             (string-append (match:substring m 1) "-mingw")))
           ((string-match "^([^-]+)-([^-]+-)?([[:alpha:]]+)([0-9]+\\.?)*$" triplet)
            =>
            (lambda (m)
