@@ -194,6 +194,7 @@ set -l guix_build_targets \
     x86_64-linux-gnux32 \
     x86_64-pc-gnu \
     x86_64-w64-mingw32 \
+    x86_64-w64-mingw32ucrt \
     xtensa-ath9k-elf
 set -l guix_describe_formats \
     human \
