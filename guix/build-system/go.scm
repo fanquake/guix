@@ -114,7 +114,7 @@ commit hash and its date rather than a proper release tag."
                ("loongarch64" "loong64")
                (_ arch))
              (match os
-               ((or "mingw32" "cygwin") "windows")
+               ((or "mingw" "cygwin") "windows")
                ("gnu" "hurd")
                (_ os))))
       (_
