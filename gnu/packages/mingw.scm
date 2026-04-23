@@ -84,6 +84,11 @@ specified, recurse and return a mingw-w64 with support for winpthreads."
                               #~("--with-default-msvcrt=msvcrt"))
                              ((string-suffix? "mingw32ucrt" triplet)
                               #~("--with-default-msvcrt=ucrt"))
+                             (else #~()))
+                    #$@(cond ((string-prefix? "i686" triplet)
+                              #~("--disable-lib64" "--enable-lib32"))
+                             ((string-prefix? "x86_64" triplet)
+                              #~("--disable-lib32" "--enable-lib64"))
                              (else #~())))
             #:make-flags #~'("DEFS=-DHAVE_CONFIG_H -D__MINGW_HAS_DXSDK=1")
             #:phases
