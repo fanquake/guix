@@ -26,6 +26,7 @@
             x86_64-linux-x32
             i686-mingw
             x86_64-mingw
+            x86_64-mingw-ucrt
             i586-gnu
             x86_64-gnu))
 
@@ -63,6 +64,13 @@
 (define x86_64-mingw
   (platform
    (target "x86_64-w64-mingw32")
+   (system #f)
+   (rust-target "x86_64-pc-windows-gnu")
+   (glibc-dynamic-linker #f)))
+
+(define x86_64-mingw-ucrt
+  (platform
+   (target "x86_64-w64-mingw32ucrt")
    (system #f)
    (rust-target "x86_64-pc-windows-gnu")
    (glibc-dynamic-linker #f)))

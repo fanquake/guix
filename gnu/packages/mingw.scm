@@ -80,13 +80,11 @@ specified, recurse and return a mingw-w64 with support for winpthreads."
                     #$@(if with-winpthreads?
                           #~("--with-libraries=winpthreads")
                           #~())
-                    ;; The default msvcrt changed on 12.0.0 to use UCRT as the
-                    ;; default, this could cause problems with programs expecting
-                    ;; MSVCRT as the default.
-                    ;;
-                    ;; XXX: A new target to use UCRT can be introduced as
-                    ;; the MSYS2 project does, e.g: x86_64-w64-ucrt-mingw32.
-                    "--with-default-msvcrt=msvcrt")
+                    #$@(cond ((string-suffix? "mingw32" triplet)
+                              #~("--with-default-msvcrt=msvcrt"))
+                             ((string-suffix? "mingw32ucrt" triplet)
+                              #~("--with-default-msvcrt=ucrt"))
+                             (else #~())))
             #:make-flags #~'("DEFS=-DHAVE_CONFIG_H -D__MINGW_HAS_DXSDK=1")
             #:phases
             #~(modify-phases %standard-phases

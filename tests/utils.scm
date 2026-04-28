@@ -331,10 +331,10 @@ skip these tests."
          "arm-linux-gnueabihf")))
 
 (test-equal "target-mingw?"
-  '(#f #f #t)
+  '(#f #f #t #t)
   (map target-mingw?
        '("i686-linux-gnu" "i686-pc-gnu"
-         "i686-w64-mingw32")))
+         "i686-w64-mingw32" "x86_64-w64-mingw32ucrt")))
 
 (test-equal "target-x86-32?"
   '(#f #f #f #t #t #t #t #f)
