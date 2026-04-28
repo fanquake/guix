@@ -212,7 +212,8 @@ a target triplet."
       ;; build side entirely and for now we have no way to select variables to
       ;; copy over. See (gnu packages cross-base) for more details.
       (cond
-        ((string-suffix? "-mingw32" target)
+        ((or (string-suffix? "-mingw32" target)
+             (string-suffix? "-mingw32ucrt" target))
          (cut set-cross-path/mingw #:target target <...>))
         ((string-prefix? "avr" target) set-cross-path/avr)
         (#t set-cross-path)))
