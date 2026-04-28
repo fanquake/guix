@@ -31,93 +31,92 @@
   #:use-module (guix download)
   #:export (make-mingw-w64))
 
-(define* (make-mingw-w64/implementation machine
+(define* (make-mingw-w64/implementation triplet
                                         #:key
                                         xgcc
                                         xbinutils
                                         with-winpthreads?)
-  "Return a mingw-w64 for targeting MACHINE.  If XGCC or XBINUTILS is specified,
+  "Return a mingw-w64 for targeting TRIPLET.  If XGCC or XBINUTILS is specified,
 use that gcc or binutils when cross-compiling.  If WITH-WINPTHREADS? is
 specified, recurse and return a mingw-w64 with support for winpthreads."
-  (let* ((triplet (string-append machine "-" "w64-mingw32")))
-    (package
-      (name (string-append "mingw-w64" "-" machine
-                           (if with-winpthreads? "-winpthreads" "")))
-      (version "13.0.0")
-      (source
-       (origin
-         (method url-fetch)
-         (uri (string-append
-               "mirror://sourceforge/mingw-w64/mingw-w64/"
-               "mingw-w64-release/mingw-w64-v" version ".tar.bz2"))
-         (sha256
-          (base32 "1bwchaannz49ckg295diyvp4k3sk3p3fwidgv9kvzvf4ylm85zjs"))))
-      (native-inputs `(("xgcc-core" ,(if xgcc xgcc (cross-gcc triplet)))
-                       ("xbinutils" ,(if xbinutils xbinutils
-                                         (cross-binutils triplet)))
-                       ,@(if with-winpthreads?
-                             `(("xlibc" ,(make-mingw-w64
-                                          machine
-                                          #:xgcc xgcc
-                                          #:xbinutils xbinutils)))
-                             '())))
-      (build-system gnu-build-system)
-      (search-paths
-       (list (search-path-specification
-              (variable "CROSS_C_INCLUDE_PATH")
-              (files `("include" ,(string-append triplet "/include"))))
-             (search-path-specification
-              (variable "CROSS_LIBRARY_PATH")
-              (files
-               `("lib" "lib64"
-                 ,(string-append triplet "/lib")
-                 ,(string-append triplet "/lib64"))))))
-      (arguments
-       (list #:parallel-build? #f ; parallel builds often fail with empty .a files
-             #:tests? #f ; compiles and includes glibc headers
-             #:strip-binaries? #f
-             #:configure-flags
-             #~(list #$(string-append "--host=" triplet)
-                     #$@(if with-winpthreads?
-                            #~("--with-libraries=winpthreads")
-                            #~())
-                     ;; The default msvcrt changed on 12.0.0 to use UCRT as the
-                     ;; default, this could cause problems with programs expecting
-                     ;; MSVCRT as the default.
-                     ;;
-                     ;; XXX: A new target to use UCRT can be introduced as
-                     ;; the MSYS2 project does, e.g: x86_64-w64-ucrt-mingw32.
-                     "--with-default-msvcrt=msvcrt")
-             #:make-flags #~'("DEFS=-DHAVE_CONFIG_H -D__MINGW_HAS_DXSDK=1")
-             #:phases
-             #~(modify-phases %standard-phases
-                 (add-before 'configure 'setenv
-                   (lambda _
-                     (let ((xgcc-core #+(this-package-native-input
-                                         "xgcc-core"))
-                           (mingw-headers (string-append
-                                           (getcwd) "/mingw-w64-headers")))
-                       (setenv "CPP"
-                               (string-append
-                                xgcc-core "/bin/" #$triplet "-cpp"))
-                       (setenv "CROSS_C_INCLUDE_PATH"
-                               (string-append
-                                mingw-headers
-                                ":" mingw-headers "/include"
-                                ":" mingw-headers "/crt"
-                                ":" mingw-headers "/defaults/include"
-                                ":" mingw-headers "/direct-x/include"))
-                       #$@(if with-winpthreads?
-                              #~((let ((xlibc #+(this-package-native-input
-                                                 "xlibc")))
-                                   (setenv "CROSS_LIBRARY_PATH"
-                                           (string-append
-                                            xlibc "/lib" ":"
-                                            xlibc "/" #$triplet "/lib"))))
-                              #~())))))))
-      (home-page "https://mingw-w64.org")
-      (synopsis "Minimalist GNU for Windows")
-      (description
+  (package
+    (name (string-append "mingw-w64" "-" triplet
+                          (if with-winpthreads? "-winpthreads" "")))
+    (version "13.0.0")
+    (source
+      (origin
+        (method url-fetch)
+        (uri (string-append
+              "mirror://sourceforge/mingw-w64/mingw-w64/"
+              "mingw-w64-release/mingw-w64-v" version ".tar.bz2"))
+        (sha256
+        (base32 "1bwchaannz49ckg295diyvp4k3sk3p3fwidgv9kvzvf4ylm85zjs"))))
+    (native-inputs `(("xgcc-core" ,(if xgcc xgcc (cross-gcc triplet)))
+                      ("xbinutils" ,(if xbinutils xbinutils
+                                        (cross-binutils triplet)))
+                      ,@(if with-winpthreads?
+                            `(("xlibc" ,(make-mingw-w64
+                                        triplet
+                                        #:xgcc xgcc
+                                        #:xbinutils xbinutils)))
+                            '())))
+    (build-system gnu-build-system)
+    (search-paths
+      (list (search-path-specification
+            (variable "CROSS_C_INCLUDE_PATH")
+            (files `("include" ,(string-append triplet "/include"))))
+            (search-path-specification
+            (variable "CROSS_LIBRARY_PATH")
+            (files
+              `("lib" "lib64"
+                ,(string-append triplet "/lib")
+                ,(string-append triplet "/lib64"))))))
+    (arguments
+      (list #:parallel-build? #f ; parallel builds often fail with empty .a files
+            #:tests? #f ; compiles and includes glibc headers
+            #:strip-binaries? #f
+            #:configure-flags
+            #~(list #$(string-append "--host=" triplet)
+                    #$@(if with-winpthreads?
+                          #~("--with-libraries=winpthreads")
+                          #~())
+                    ;; The default msvcrt changed on 12.0.0 to use UCRT as the
+                    ;; default, this could cause problems with programs expecting
+                    ;; MSVCRT as the default.
+                    ;;
+                    ;; XXX: A new target to use UCRT can be introduced as
+                    ;; the MSYS2 project does, e.g: x86_64-w64-ucrt-mingw32.
+                    "--with-default-msvcrt=msvcrt")
+            #:make-flags #~'("DEFS=-DHAVE_CONFIG_H -D__MINGW_HAS_DXSDK=1")
+            #:phases
+            #~(modify-phases %standard-phases
+                (add-before 'configure 'setenv
+                  (lambda _
+                    (let ((xgcc-core #+(this-package-native-input
+                                        "xgcc-core"))
+                          (mingw-headers (string-append
+                                          (getcwd) "/mingw-w64-headers")))
+                      (setenv "CPP"
+                              (string-append
+                              xgcc-core "/bin/" #$triplet "-cpp"))
+                      (setenv "CROSS_C_INCLUDE_PATH"
+                              (string-append
+                              mingw-headers
+                              ":" mingw-headers "/include"
+                              ":" mingw-headers "/crt"
+                              ":" mingw-headers "/defaults/include"
+                              ":" mingw-headers "/direct-x/include"))
+                      #$@(if with-winpthreads?
+                            #~((let ((xlibc #+(this-package-native-input
+                                                "xlibc")))
+                                  (setenv "CROSS_LIBRARY_PATH"
+                                          (string-append
+                                          xlibc "/lib" ":"
+                                          xlibc "/" #$triplet "/lib"))))
+                            #~())))))))
+    (home-page "https://mingw-w64.org")
+    (synopsis "Minimalist GNU for Windows")
+    (description
        "Minimalist GNU for Windows (@dfn{MinGW}) is a complete software
 development environment for creating native Microsoft Windows applications.
 
@@ -127,23 +126,23 @@ runtime dynamic-link libraries (@dfn{DLL}s).
 
 Mingw-w64 is an advancement of the original mingw.org project and provides
 several new APIs such as DirectX and DDK, and 64-bit support.")
-      (license license:fdl1.3+))))
+      (license license:fdl1.3+)))
 
 (define make-mingw-w64
   (memoize make-mingw-w64/implementation))
 
 (define-public mingw-w64-i686-sans-winpthreads
-  (make-mingw-w64 "i686"))
+  (make-mingw-w64 "i686-w64-mingw32"))
 
 (define-public mingw-w64-x86_64-sans-winpthreads
-  (make-mingw-w64 "x86_64"))
+  (make-mingw-w64 "x86_64-w64-mingw32"))
 
 (define-public mingw-w64-i686-winpthreads
-  (make-mingw-w64 "i686"
+  (make-mingw-w64 "i686-w64-mingw32"
                   #:with-winpthreads? #t))
 
 (define-public mingw-w64-x86_64-winpthreads
-  (make-mingw-w64 "x86_64"
+  (make-mingw-w64 "x86_64-w64-mingw32"
                   #:with-winpthreads? #t))
 
 (define-public mingw-w64-i686 mingw-w64-i686-winpthreads)
