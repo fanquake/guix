@@ -679,12 +679,11 @@ and the cross tool chain.  If TARGET doesn't have a standard C library #f is
 returned."
   (match target
    ((? target-mingw?)
-    (let ((machine (substring target 0 (string-index target #\-))))
-      (make-mingw-w64 machine
-                      #:xgcc xgcc
-                      #:xbinutils xbinutils
-                      #:with-winpthreads? #t)))
-   ((or (? target-linux?) (? target-hurd?))
+     (make-mingw-w64 target
+                     #:xgcc xgcc
+                     #:xbinutils xbinutils
+                     #:with-winpthreads? #t))
+  ((or (? target-linux?) (? target-hurd?))
     (package
       (inherit libc)
       (name (string-append "glibc-cross-" target
