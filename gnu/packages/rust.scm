@@ -2726,11 +2726,17 @@ exec -a \"$0\" \"~a\" \"$@\""
               #$@(if (target-mingw? target)
                      `((add-after 'set-env 'patch-for-mingw
                          (lambda* (#:key inputs #:allow-other-keys)
-                           (let* ((arch ,(string-take target
-                                                      (string-index target #\-)))
-                                  (mingw (assoc-ref inputs
-                                                    (string-append "mingw-w64-" arch
-                                                                   "-winpthreads"))))
+                           (let ((mingw (assoc-ref inputs
+                                                   (string-append "mingw-w64-"
+                                                                  ,target
+                                                                  "-winpthreads"))))
+                             (setenv "RUSTFLAGS"
+                                     (string-append
+                                       (or (getenv "RUSTFLAGS") "")
+                                       " -C dlltool="
+                                       (search-input-file
+                                         inputs
+                                         (string-append "bin/" ,target "-dlltool"))))
                              (setenv "LIBRARY_PATH"
                                      (string-join
                                        (delete
@@ -2841,7 +2847,8 @@ ar = \"" (search-input-file inputs (string-append "/bin/" #$(ar-for-target targe
              (prepend
               (make-mingw-w64
                 target
-                #:with-winpthreads? #t)))
+                #:with-winpthreads? #t)
+              (cross-binutils target)))
            (package-propagated-inputs base-rust)))
       (native-inputs
        (modify-inputs native-inputs
