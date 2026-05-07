@@ -231,6 +231,16 @@ libraries or executables."
     ;; We've removed all the bundled libraries, don't look for them.
     (setenv "WINAPI_NO_BUNDLED_LIBRARIES" "1")
 
+    ;; Make sure we're using the correct dlltool when targeting mingw.
+    (when (or (string-suffix? "-mingw32" target)
+              (string-suffix? "-mingw32ucrt" target))
+      (setenv "RUSTFLAGS"
+              (string-append
+                (or (getenv "RUSTFLAGS") "")
+                " -C dlltool="
+                (search-input-file
+                  inputs (string-append "bin/" target "-dlltool")))))
+
     ;; Prevent targeting the build machine.
     (setenv "CRATE_CC_NO_DEFAULTS" "1"))
 
